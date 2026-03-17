@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConfigClaw — White-Glove OpenClaw Configuration for Teams</title>
+<meta name="description" content="We configure, harden, and maintain your team's OpenClaw AI assistant. No technical knowledge required.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0b;
+    --surface: #111113;
+    --surface-2: #18181b;
+    --border: #27272a;
+    --text: #fafafa;
+    --text-muted: #a1a1aa;
+    --accent: #22c55e;
+    --accent-dim: #166534;
+    --accent-glow: rgba(34, 197, 94, 0.15);
+    --terminal-green: #4ade80;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ═══════ TERMINAL CURSOR BLINK ═══════ */
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 20px var(--accent-glow); }
+    50% { box-shadow: 0 0 40px var(--accent-glow), 0 0 80px rgba(34,197,94,0.05); }
+  }
+
+  @keyframes scanline {
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(100vh); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  /* ═══════ NAV ═══════ */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 1rem 2rem;
+    background: rgba(10, 10, 11, 0.8);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600; font-size: 1.1rem;
+    color: var(--accent);
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+
+  .logo::before {
+    content: '▸';
+    font-size: 0.9rem;
+  }
+
+  .nav-links { display: flex; gap: 2rem; align-items: center; }
+  .nav-links a {
+    color: var(--text-muted); text-decoration: none;
+    font-size: 0.9rem; transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+
+  .nav-cta {
+    background: var(--accent) !important;
+    color: var(--bg) !important;
+    padding: 0.5rem 1.2rem;
+    border-radius: 6px;
+    font-weight: 600;
+    transition: all 0.2s !important;
+  }
+  .nav-cta:hover { transform: translateY(-1px); box-shadow: 0 4px 15px var(--accent-glow); }
+
+  /* ═══════ HERO ═══════ */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    text-align: center;
+    padding: 8rem 2rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 0%, var(--accent-glow) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 30% at 20% 80%, rgba(34,197,94,0.05) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  /* Grid pattern */
+  .hero::after {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background-image:
+      linear-gradient(rgba(34,197,94,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(34,197,94,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+  }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 0.4rem 1rem;
+    border-radius: 100px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 2rem;
+    animation: fadeInUp 0.8s ease;
+    position: relative; z-index: 1;
+  }
+
+  .hero-badge .dot {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse-glow 2s infinite;
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.8rem, 6vw, 5rem);
+    font-weight: 800;
+    line-height: 1.1;
+    max-width: 800px;
+    margin-bottom: 1.5rem;
+    position: relative; z-index: 1;
+    animation: fadeInUp 0.8s ease 0.1s both;
+  }
+
+  .hero h1 .highlight {
+    background: linear-gradient(135deg, var(--accent), #86efac);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 1.15rem;
+    color: var(--text-muted);
+    max-width: 580px;
+    margin-bottom: 2.5rem;
+    line-height: 1.7;
+    position: relative; z-index: 1;
+    animation: fadeInUp 0.8s ease 0.2s both;
+  }
+
+  .hero-cta-group {
+    display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+    position: relative; z-index: 1;
+    animation: fadeInUp 0.8s ease 0.3s both;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+    padding: 0.9rem 2rem;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 1rem;
+    text-decoration: none;
+    transition: all 0.2s;
+    border: none; cursor: pointer;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px var(--accent-glow); }
+
+  .btn-secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 0.9rem 2rem;
+    border-radius: 8px;
+    font-weight: 500;
+    font-size: 1rem;
+    text-decoration: none;
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--accent-dim); background: var(--surface); }
+
+  .hero-stats {
+    display: flex; gap: 3rem; margin-top: 4rem;
+    position: relative; z-index: 1;
+    animation: fadeInUp 0.8s ease 0.4s both;
+  }
+
+  .hero-stat {
+    text-align: center;
+  }
+
+  .hero-stat-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.8rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .hero-stat-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /* ═══════ TERMINAL DEMO ═══════ */
+  .terminal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    max-width: 650px;
+    width: 100%;
+    margin: 3rem auto 0;
+    position: relative; z-index: 1;
+    overflow: hidden;
+    animation: fadeInUp 0.8s ease 0.5s both;
+  }
+
+  .terminal-header {
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.8rem 1rem;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .terminal-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+  .terminal-dot.red { background: #ef4444; }
+  .terminal-dot.yellow { background: #eab308; }
+  .terminal-dot.green { background: var(--accent); }
+
+  .terminal-title {
+    flex: 1;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .terminal-body {
+    padding: 1.2rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.8;
+  }
+
+  .terminal-body .prompt { color: var(--accent); }
+  .terminal-body .cmd { color: var(--text); }
+  .terminal-body .output { color: var(--text-muted); }
+  .terminal-body .cursor {
+    display: inline-block;
+    width: 8px; height: 16px;
+    background: var(--terminal-green);
+    animation: blink 1s infinite;
+    vertical-align: text-bottom;
+    margin-left: 2px;
+  }
+
+  /* ═══════ SECTION SHARED ═══════ */
+  section {
+    padding: 6rem 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 0.75rem;
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 700;
+    margin-bottom: 1rem;
+    line-height: 1.2;
+  }
+
+  .section-desc {
+    color: var(--text-muted);
+    font-size: 1.05rem;
+    max-width: 600px;
+    line-height: 1.7;
+  }
+
+  /* ═══════ WHO IT'S FOR ═══════ */
+  .use-cases-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+
+  .use-case-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.8rem;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .use-case-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .use-case-card:hover { border-color: var(--accent-dim); transform: translateY(-3px); }
+  .use-case-card:hover::before { opacity: 1; }
+
+  .use-case-icon {
+    font-size: 1.6rem;
+    margin-bottom: 1rem;
+    display: block;
+  }
+
+  .use-case-card h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+
+  .use-case-card p {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  /* ═══════ HOW IT WORKS ═══════ */
+  .steps {
+    display: flex; flex-direction: column; gap: 0;
+    margin-top: 3rem;
+    position: relative;
+  }
+
+  .steps::before {
+    content: '';
+    position: absolute;
+    left: 24px; top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, var(--accent), var(--border), transparent);
+  }
+
+  .step {
+    display: flex; gap: 2rem;
+    padding: 1.5rem 0;
+    position: relative;
+  }
+
+  .step-num {
+    width: 50px; height: 50px;
+    background: var(--surface);
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--accent);
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .step-content h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+  }
+
+  .step-content p {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  /* ═══════ FEATURES GRID ═══════ */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+
+  .feature {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    transition: all 0.3s;
+  }
+
+  .feature:hover { border-color: var(--accent-dim); }
+
+  .feature-icon {
+    font-size: 1.4rem;
+    margin-bottom: 0.8rem;
+    display: block;
+  }
+
+  .feature h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+  }
+
+  .feature p {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+
+  /* ═══════ PRICING ═══════ */
+  .pricing-card {
+    background: var(--surface);
+    border: 1px solid var(--accent-dim);
+    border-radius: 16px;
+    padding: 3rem;
+    max-width: 500px;
+    margin: 3rem auto 0;
+    text-align: center;
+    position: relative;
+    animation: pulse-glow 3s infinite;
+  }
+
+  .pricing-card .price {
+    font-family: 'Playfair Display', serif;
+    font-size: 3rem;
+    font-weight: 700;
+    margin: 1rem 0 0.5rem;
+  }
+
+  .pricing-card .price-sub {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .pricing-features {
+    text-align: left;
+    list-style: none;
+    margin: 1.5rem 0;
+  }
+
+  .pricing-features li {
+    padding: 0.4rem 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+
+  .pricing-features li::before {
+    content: '✓';
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* ═══════ FAQ ═══════ */
+  .faq-list {
+    max-width: 700px;
+    margin: 3rem auto 0;
+    display: flex; flex-direction: column; gap: 0;
+  }
+
+  .faq-item {
+    border-bottom: 1px solid var(--border);
+    padding: 1.5rem 0;
+  }
+
+  .faq-q {
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 0.8rem;
+    display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer;
+  }
+
+  .faq-q::after {
+    content: '+';
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    font-size: 1.2rem;
+  }
+
+  .faq-a {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    line-height: 1.7;
+  }
+
+  /* ═══════ CTA ═══════ */
+  .final-cta {
+    text-align: center;
+    padding: 6rem 2rem;
+    position: relative;
+  }
+
+  .final-cta::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(ellipse 50% 60% at 50% 100%, var(--accent-glow) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .final-cta h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 700;
+    margin-bottom: 1rem;
+    position: relative; z-index: 1;
+  }
+
+  .final-cta p {
+    color: var(--text-muted);
+    font-size: 1.05rem;
+    margin-bottom: 2rem;
+    position: relative; z-index: 1;
+  }
+
+  /* ═══════ FOOTER ═══════ */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* ═══════ RESPONSIVE ═══════ */
+  @media (max-width: 768px) {
+    .nav-links { display: none; }
+    .hero-stats { gap: 1.5rem; }
+    .features-grid { grid-template-columns: 1fr; }
+    .steps::before { display: none; }
+    .step { gap: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">configclaw</div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#faq">FAQ</a>
+    <a href="https://cal.com/configclaw/booking" class="nav-cta">Book a call</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">
+    <span class="dot"></span>
+    OpenClaw configuration, done for you
+  </div>
+
+  <h1>Your team's AI assistant,<br><span class="highlight">properly configured.</span></h1>
+
+  <p class="hero-sub">
+    We configure, harden, and maintain your OpenClaw deployment — remotely, worldwide, secured from day one. No terminal required.
+  </p>
+
+  <div class="hero-cta-group">
+    <a href="https://cal.com/configclaw/booking" class="btn-primary">Book a kickoff call →</a>
+    <a href="#how" class="btn-secondary">See how it works</a>
+  </div>
+
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <div class="hero-stat-num">50+</div>
+      <div class="hero-stat-label">Deployments</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-num">24/7</div>
+      <div class="hero-stat-label">Uptime</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-num">&lt;24h</div>
+      <div class="hero-stat-label">Time to live</div>
+    </div>
+  </div>
+
+  <!-- Terminal demo -->
+  <div class="terminal">
+    <div class="terminal-header">
+      <div class="terminal-dot red"></div>
+      <div class="terminal-dot yellow"></div>
+      <div class="terminal-dot green"></div>
+      <div class="terminal-title">configclaw — bash</div>
+    </div>
+    <div class="terminal-body">
+      <span class="prompt">$ </span><span class="cmd">configclaw deploy --team=acme-corp</span><br>
+      <span class="output">→ Spinning up dedicated VPS...          ✓</span><br>
+      <span class="output">→ Installing OpenClaw + Docker...       ✓</span><br>
+      <span class="output">→ Connecting email, calendar, Slack...  ✓</span><br>
+      <span class="output">→ Applying security hardening...        ✓</span><br>
+      <span class="output">→ Agent is live on Telegram →           ✓</span><br>
+      <br>
+      <span class="prompt">$ </span><span class="cursor"></span>
+    </div>
+  </div>
+</div>
+
+<!-- WHO IT'S FOR -->
+<section id="features">
+  <div class="section-label">// Who it's for</div>
+  <div class="section-title">Built for teams that need leverage</div>
+  <div class="section-desc">One agent per role. CEO gets email triage, Sales gets CRM automation, Finance gets invoice tracking — all coordinated.</div>
+
+  <div class="use-cases-grid">
+    <div class="use-case-card">
+      <span class="use-case-icon">⚡</span>
+      <h3>Founders & CEOs</h3>
+      <p>Drowning in email. Calendar chaos. Need a second brain that actually takes action — not just another chat window.</p>
+    </div>
+    <div class="use-case-card">
+      <span class="use-case-icon">👥</span>
+      <h3>Exec Teams</h3>
+      <p>CFO, Head of Sales, EA — each gets their own agent with the right permissions, integrations, and workflows.</p>
+    </div>
+    <div class="use-case-card">
+      <span class="use-case-icon">🎨</span>
+      <h3>Agencies & Studios</h3>
+      <p>Client reporting, project management, content workflows — automated from intake to delivery.</p>
+    </div>
+    <div class="use-case-card">
+      <span class="use-case-icon">📊</span>
+      <h3>Investors & VCs</h3>
+      <p>Deal flow tracking, portfolio updates, LP communications — your analyst that never sleeps.</p>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="section-label">// How it works</div>
+  <div class="section-title">Live in a day, not a quarter</div>
+  <div class="section-desc">We handle everything. You just tell us what to automate.</div>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <h3>Kickoff Call</h3>
+        <p>We map your integrations — email, calendar, CRM, messaging — and plan your agent's workflows. You tell us what to automate; we handle the rest.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <h3>Deploy & Harden</h3>
+        <p>We provision your VPS, install OpenClaw, configure secure OAuth, connect your tools, set up Docker sandboxing, firewall rules, and cron jobs. Same-day deployment.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <h3>Hypercare (14 Days)</h3>
+        <p>We tune workflows, expand permissions as you build trust, fix edge cases, and make sure everything runs smoothly. Dedicated support channel.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-content">
+        <h3>Ongoing Managed Care</h3>
+        <p>Updates, security patches, drift detection, workflow expansion — your agent stays sharp while you stay focused on your business.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECURITY FEATURES -->
+<section>
+  <div class="section-label">// Security</div>
+  <div class="section-title">Built secure from day one</div>
+  <div class="section-desc">Following the official OpenClaw hardening guide — so your team gets leverage, not risk.</div>
+
+  <div class="features-grid">
+    <div class="feature">
+      <span class="feature-icon">🔒</span>
+      <h3>Docker Sandboxing</h3>
+      <p>All commands run inside isolated containers. Your host system stays clean.</p>
+    </div>
+    <div class="feature">
+      <span class="feature-icon">🛡️</span>
+      <h3>Firewall Hardening</h3>
+      <p>UFW rules, fail2ban, SSH hardening — the works. No open ports you don't need.</p>
+    </div>
+    <div class="feature">
+      <span class="feature-icon">🔑</span>
+      <h3>OAuth Middleware</h3>
+      <p>Tokens managed through secure middleware with full audit trail and instant revoke.</p>
+    </div>
+    <div class="feature">
+      <span class="feature-icon">📋</span>
+      <h3>Exec Allowlists</h3>
+      <p>Only approved commands can run. Expand permissions gradually as trust builds.</p>
+    </div>
+    <div class="feature">
+      <span class="feature-icon">🔄</span>
+      <h3>Auto Updates</h3>
+      <p>We handle OpenClaw updates, security patches, and dependency upgrades.</p>
+    </div>
+    <div class="feature">
+      <span class="feature-icon">📊</span>
+      <h3>Audit Trail</h3>
+      <p>Full logging of every action your agent takes. Know exactly what happened and when.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="section-label">// Pricing</div>
+  <div class="section-title">Simple, transparent pricing</div>
+  <div class="section-desc">One-time setup. Pay only if you're happy.</div>
+
+  <div class="pricing-card">
+    <div class="section-label" style="margin-bottom:0.5rem;">Setup Package</div>
+    <div class="price">$500 USD</div>
+    <div class="price-sub">One-time setup fee · 100% satisfaction guarantee</div>
+
+    <ul class="pricing-features">
+      <li>VPS provisioning & OpenClaw install</li>
+      <li>Up to 5 tool integrations (email, calendar, Slack, etc.)</li>
+      <li>Security hardening (Docker, firewall, allowlists)</li>
+      <li>Custom workflows & cron jobs</li>
+      <li>14-day hypercare support</li>
+      <li>Dedicated support channel</li>
+    </ul>
+
+    <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:1.5rem;">
+      Ongoing VPS: ~$5–10/mo (we recommend providers)<br>
+      Managed care: available separately for updates & maintenance
+    </p>
+
+    <a href="https://cal.com/configclaw/booking" class="btn-primary" style="display:inline-block;">Book a kickoff call →</a>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="section-label">// FAQ</div>
+  <div class="section-title">Common questions</div>
+
+  <div class="faq-list">
+    <div class="faq-item">
+      <div class="faq-q">What is OpenClaw?</div>
+      <div class="faq-a">An open-source AI assistant that runs 24/7 on dedicated infrastructure. It can triage email, schedule meetings, draft replies, monitor Slack, and automate workflows — proactively, without you asking. Think of it as a digital employee that never sleeps.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">Do I need to be technical?</div>
+      <div class="faq-a">Not at all. We handle everything — you don't touch a terminal or write any code. After setup, you talk to your bot through Telegram (or Slack/WhatsApp/Discord) just like texting an assistant.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">Can I set it up myself?</div>
+      <div class="faq-a">You can — OpenClaw is open source. But most teams need custom integrations beyond the defaults, and even experienced engineers spend several hours getting everything wired. Then there's ongoing maintenance: updates, drift, broken workflows. We handle all of it.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">What if I'm already running OpenClaw?</div>
+      <div class="faq-a">We'll audit your current setup, add security hardening, configure proper OAuth, and migrate you to managed care. Same pricing — we'll tell you exactly what needs fixing on the kickoff call.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">Do I need to be in a specific location?</div>
+      <div class="faq-a">No. We set everything up remotely over a video call regardless of where you are. We have deployments across the US, Latin America, Europe, and beyond.</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<div class="final-cta">
+  <h2>Ready to deploy your AI team?</h2>
+  <p>Book a 20-minute call. We'll map your integrations and get you live the same day.</p>
+  <a href="https://cal.com/configclaw/booking" class="btn-primary">Book kickoff call →</a>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2026 configclaw · Not affiliated with OpenClaw · <a href="https://docs.openclaw.ai">docs.openclaw.ai</a></p>
+</footer>
+
+</body>
+</html>
